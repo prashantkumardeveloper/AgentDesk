@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 660" width="1160" height="660" role="img" aria-label="AgentDesk Multi-Agent Architecture Diagram">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b"/>
+    </marker>
+    <marker id="arrowIndigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#6366f1"/>
+    </marker>
+  </defs>
+
+  <rect width="1160" height="660" rx="18" fill="#0f172a"/>
+  <text x="580" y="42" text-anchor="middle" fill="#f8fafc" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="22" font-weight="800">AgentDesk — Multi-Agent Orchestration Architecture</text>
+  <text x="580" y="66" text-anchor="middle" fill="#94a3b8" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13">LangGraph StateGraph + Gemini/Demo LLM Provider + Specialized Tools + RAG + MongoDB</text>
+
+  <!-- Customer & Frontend -->
+  <rect x="40" y="106" width="210" height="86" rx="14" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+  <text x="145" y="138" text-anchor="middle" fill="#f8fafc" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="700">Customer / UI</text>
+  <text x="145" y="159" text-anchor="middle" fill="#cbd5e1" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12">Next.js 15 App Router</text>
+  <text x="145" y="177" text-anchor="middle" fill="#94a3b8" font-family="Consolas, monospace" font-size="11">POST /api/chat</text>
+
+  <!-- FastAPI Gateway -->
+  <rect x="300" y="106" width="200" height="86" rx="14" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="400" y="138" text-anchor="middle" fill="#f8fafc" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="700">FastAPI Backend</text>
+  <text x="400" y="159" text-anchor="middle" fill="#cbd5e1" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12">Pydantic Validation &amp; API</text>
+  <text x="400" y="177" text-anchor="middle" fill="#7dd3fc" font-family="Consolas, monospace" font-size="11">LLM Provider Abstraction</text>
+
+  <!-- Router Agent -->
+  <rect x="560" y="96" width="270" height="106" rx="14" fill="#312e81" stroke="#818cf8" stroke-width="2"/>
+  <text x="695" y="128" text-anchor="middle" fill="#ffffff" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="17" font-weight="800">Router Agent</text>
+  <text x="695" y="150" text-anchor="middle" fill="#e0e7ff" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12">Intent Classification &amp; Context</text>
+  <text x="695" y="168" text-anchor="middle" fill="#c7d2fe" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12">Escalation Trigger Detection</text>
+  <text x="695" y="187" text-anchor="middle" fill="#a5b4fc" font-family="Consolas, monospace" font-size="11">Gemini JSON / Heuristic Fallback</text>
+
+  <!-- Gemini / Demo Provider box -->
+  <rect x="890" y="106" width="225" height="86" rx="14" fill="#1e1b4b" stroke="#a78bfa" stroke-width="1.5"/>
+  <text x="1002" y="138" text-anchor="middle" fill="#f5f3ff" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="700">LLM Provider Layer</text>
+  <text x="1002" y="159" text-anchor="middle" fill="#ddd6fe" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12">Google Gemini 2.5 Flash</text>
+  <text x="1002" y="177" text-anchor="middle" fill="#c4b5fd" font-family="Consolas, monospace" font-size="11">or Deterministic Demo Mode</text>
+
+  <!-- Top arrows -->
+  <line x1="250" y1="149" x2="294" y2="149" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="500" y1="149" x2="554" y2="149" stroke="#6366f1" stroke-width="2.2" marker-end="url(#arrowIndigo)"/>
+  <line x1="830" y1="149" x2="884" y2="149" stroke="#64748b" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+
+  <!-- Routing Lines Down to 4 Nodes -->
+  <path d="M 695 202 L 695 242 M 165 242 L 1005 242" stroke="#6366f1" stroke-width="2" fill="none"/>
+  <line x1="165" y1="242" x2="165" y2="274" stroke="#6366f1" stroke-width="2" marker-end="url(#arrowIndigo)"/>
+  <line x1="440" y1="242" x2="440" y2="274" stroke="#6366f1" stroke-width="2" marker-end="url(#arrowIndigo)"/>
+  <line x1="720" y1="242" x2="720" y2="274" stroke="#6366f1" stroke-width="2" marker-end="url(#arrowIndigo)"/>
+  <line x1="1005" y1="242" x2="1005" y2="274" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrowAmber)"/>
+
+  <!-- 1. Billing Agent -->
+  <rect x="45" y="280" width="240" height="122" rx="14" fill="#064e3b" fill-opacity="0.75" stroke="#34d399" stroke-width="1.8"/>
+  <text x="165" y="308" text-anchor="middle" fill="#ecfdf5" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">Billing Agent</text>
+  <text x="165" y="330" text-anchor="middle" fill="#a7f3d0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12">Payments, Refunds &amp; Invoices</text>
+  <text x="165" y="352" text-anchor="middle" fill="#6ee7b7" font-family="Consolas, monospace" font-size="10.5">check_payment_status()</text>
+  <text x="165" y="369" text-anchor="middle" fill="#6ee7b7" font-family="Consolas, monospace" font-size="10.5">get_invoices() • check_sub()</text>
+  <text x="165" y="388" text-anchor="middle" fill="#d1fae5" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.5">Never executes live refunds</text>
+
+  <!-- 2. Technical Support Agent -->
+  <rect x="320" y="280" width="240" height="122" rx="14" fill="#0c4a6e" fill-opacity="0.75" stroke="#38bdf8" stroke-width="1.8"/>
+  <text x="440" y="308" text-anchor="middle" fill="#f0f9ff" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">Technical Support Agent</text>
+  <text x="440" y="330" text-anchor="middle" fill="#bae6fd" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12">Login, API 429, Webhooks, SSO</text>
+  <text x="440" y="352" text-anchor="middle" fill="#7dd3fc" font-family="Consolas, monospace" font-size="10.5">run_account_diagnostics()</text>
+  <text x="440" y="369" text-anchor="middle" fill="#7dd3fc" font-family="Consolas, monospace" font-size="10.5">search_technical_kb()</text>
+  <text x="440" y="388" text-anchor="middle" fill="#e0f2fe" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.5">Correlates account signals</text>
+
+  <!-- 3. FAQ Agent -->
+  <rect x="600" y="280" width="240" height="122" rx="14" fill="#4c1d95" fill-opacity="0.75" stroke="#a78bfa" stroke-width="1.8"/>
+  <text x="720" y="308" text-anchor="middle" fill="#f5f3ff" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">FAQ Agent</text>
+  <text x="720" y="330" text-anchor="middle" fill="#ddd6fe" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12">Retrieval-Augmented QA</text>
+  <text x="720" y="352" text-anchor="middle" fill="#c4b5fd" font-family="Consolas, monospace" font-size="10.5">search_faqs(query)</text>
+  <text x="720" y="369" text-anchor="middle" fill="#c4b5fd" font-family="Consolas, monospace" font-size="10.5">TF-IDF + Cosine Vector Search</text>
+  <text x="720" y="388" text-anchor="middle" fill="#ede9fe" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.5">Grounded KB citations</text>
+
+  <!-- 4. Human Escalation System -->
+  <rect x="885" y="280" width="235" height="122" rx="14" fill="#78350f" fill-opacity="0.75" stroke="#fbbf24" stroke-width="1.8"/>
+  <text x="1002" y="308" text-anchor="middle" fill="#fef3c7" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">Human Escalation</text>
+  <text x="1002" y="330" text-anchor="middle" fill="#fde68a" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12">Sensitive &amp; Unresolved Issues</text>
+  <text x="1002" y="352" text-anchor="middle" fill="#fcd34d" font-family="Consolas, monospace" font-size="10.5">create_support_ticket()</text>
+  <text x="1002" y="369" text-anchor="middle" fill="#fcd34d" font-family="Consolas, monospace" font-size="10.5">escalate_conversation()</text>
+  <text x="1002" y="388" text-anchor="middle" fill="#fef3c7" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10.5">Generates TKT-XXXX + SLA</text>
+
+  <!-- Specialist Escalation Arrows -->
+  <path d="M 285 341 L 312 341" stroke="#000000" stroke-opacity="0"/>
+  <path d="M 165 402 L 165 432 L 1002 432 L 1002 408" stroke="#f59e0b" stroke-width="1.7" stroke-dasharray="5 3" fill="none" marker-end="url(#arrowAmber)"/>
+  <line x1="440" y1="402" x2="440" y2="432" stroke="#f59e0b" stroke-width="1.7" stroke-dasharray="5 3"/>
+  <text x="580" y="426" text-anchor="middle" fill="#fbbf24" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11" font-weight="600">Conditional Handoff on Refunds / Outages / Unresolved Queries</text>
+
+  <!-- Tools & Data Layer -->
+  <rect x="45" y="476" width="340" height="136" rx="14" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+  <text x="215" y="504" text-anchor="middle" fill="#f8fafc" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="700">Support Toolbox</text>
+  <text x="215" y="528" text-anchor="middle" fill="#cbd5e1" font-family="Consolas, monospace" font-size="11">• get_customer_details</text>
+  <text x="215" y="548" text-anchor="middle" fill="#cbd5e1" font-family="Consolas, monospace" font-size="11">• check_payment_status / get_invoices</text>
+  <text x="215" y="568" text-anchor="middle" fill="#cbd5e1" font-family="Consolas, monospace" font-size="11">• run_account_diagnostics</text>
+  <text x="215" y="588" text-anchor="middle" fill="#cbd5e1" font-family="Consolas, monospace" font-size="11">• create_support_ticket / escalate</text>
+
+  <rect x="415" y="476" width="340" height="136" rx="14" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+  <text x="585" y="504" text-anchor="middle" fill="#f8fafc" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="700">Knowledge Base &amp; RAG Engine</text>
+  <text x="585" y="530" text-anchor="middle" fill="#cbd5e1" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12">Predefined FAQs, Billing Policies,</text>
+  <text x="585" y="549" text-anchor="middle" fill="#cbd5e1" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12">Security Docs &amp; Technical Runbooks</text>
+  <text x="585" y="574" text-anchor="middle" fill="#c4b5fd" font-family="Consolas, monospace" font-size="11">Hybrid TF-IDF + Embedding Cosine</text>
+  <text x="585" y="592" text-anchor="middle" fill="#94a3b8" font-family="Consolas, monospace" font-size="11">12+ Indexed Articles</text>
+
+  <rect x="785" y="476" width="335" height="136" rx="14" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+  <text x="952" y="504" text-anchor="middle" fill="#f8fafc" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="700">Persistence Layer (MongoDB)</text>
+  <text x="952" y="530" text-anchor="middle" fill="#cbd5e1" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12">Motor Async MongoDB + Local Demo Store</text>
+  <text x="952" y="553" text-anchor="middle" fill="#94a3b8" font-family="Consolas, monospace" font-size="11">customers • conversations • messages</text>
+  <text x="952" y="573" text-anchor="middle" fill="#94a3b8" font-family="Consolas, monospace" font-size="11">tickets • agent_activity • knowledge_base</text>
+  <text x="952" y="593" text-anchor="middle" fill="#34d399" font-family="Consolas, monospace" font-size="11">Zero-config Demo Fallback</text>
+
+  <!-- Bottom connectors -->
+  <line x1="165" y1="402" x2="165" y2="470" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="440" y1="402" x2="540" y2="470" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="720" y1="402" x2="630" y2="470" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="1002" y1="402" x2="952" y2="470" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+</svg>

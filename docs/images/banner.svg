@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380" role="img" aria-label="AgentDesk Multi-Agent AI Customer Support Platform Banner">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="50%" stop-color="#1e1b4b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#6366f1"/>
+      <stop offset="50%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="25%" cy="30%" r="45%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="80%" cy="70%" r="45%">
+      <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#06b6d4" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="380" rx="20" fill="url(#bgGrad)"/>
+  <rect width="1200" height="380" rx="20" fill="url(#glow1)"/>
+  <rect width="1200" height="380" rx="20" fill="url(#glow2)"/>
+
+  <!-- Subtle grid pattern -->
+  <g stroke="#334155" stroke-opacity="0.28" stroke-width="1">
+    <line x1="0" y1="76" x2="1200" y2="76"/>
+    <line x1="0" y1="152" x2="1200" y2="152"/>
+    <line x1="0" y1="228" x2="1200" y2="228"/>
+    <line x1="0" y1="304" x2="1200" y2="304"/>
+    <line x1="200" y1="0" x2="200" y2="380"/>
+    <line x1="400" y1="0" x2="400" y2="380"/>
+    <line x1="600" y1="0" x2="600" y2="380"/>
+    <line x1="800" y1="0" x2="800" y2="380"/>
+    <line x1="1000" y1="0" x2="1000" y2="380"/>
+  </g>
+
+  <!-- Left Content -->
+  <g transform="translate(72, 74)">
+    <rect x="0" y="0" width="232" height="30" rx="15" fill="#312e81" stroke="#6366f1" stroke-width="1"/>
+    <circle cx="18" cy="15" r="4" fill="#34d399"/>
+    <text x="32" y="19" fill="#c7d2fe" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">MULTI-AGENT AI PLATFORM</text>
+
+    <text x="0" y="88" fill="#ffffff" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="56" font-weight="800" letter-spacing="-1">Agent<tspan fill="#818cf8">Desk</tspan></text>
+    <text x="0" y="128" fill="#cbd5e1" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="20" font-weight="500">Intelligent Customer Support Orchestration</text>
+    <text x="0" y="160" fill="#94a3b8" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14">Router Agent  •  Billing  •  Technical Support  •  RAG FAQ  •  Human Escalation</text>
+
+    <!-- Tech pills -->
+    <g transform="translate(0, 196)" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">
+      <rect x="0" y="0" width="90" height="28" rx="8" fill="#1e293b" stroke="#475569"/>
+      <text x="45" y="18" text-anchor="middle" fill="#e2e8f0">Next.js 15</text>
+
+      <rect x="102" y="0" width="84" height="28" rx="8" fill="#1e293b" stroke="#475569"/>
+      <text x="144" y="18" text-anchor="middle" fill="#e2e8f0">FastAPI</text>
+
+      <rect x="198" y="0" width="98" height="28" rx="8" fill="#1e293b" stroke="#475569"/>
+      <text x="247" y="18" text-anchor="middle" fill="#e2e8f0">LangGraph</text>
+
+      <rect x="308" y="0" width="112" height="28" rx="8" fill="#1e293b" stroke="#475569"/>
+      <text x="364" y="18" text-anchor="middle" fill="#e2e8f0">Google Gemini</text>
+
+      <rect x="432" y="0" width="92" height="28" rx="8" fill="#1e293b" stroke="#475569"/>
+      <text x="478" y="18" text-anchor="middle" fill="#e2e8f0">MongoDB</text>
+    </g>
+  </g>
+
+  <!-- Right Mini Node Topology Graphic -->
+  <g transform="translate(760, 56)">
+    <rect x="0" y="0" width="372" height="268" rx="16" fill="#0f172a" fill-opacity="0.88" stroke="#334155" stroke-width="1.5"/>
+    <text x="20" y="28" fill="#94a3b8" font-family="Consolas, monospace" font-size="11" font-weight="700">ORCHESTRATION GRAPH</text>
+    <circle cx="348" cy="24" r="5" fill="#10b981"/>
+
+    <!-- Router box -->
+    <rect x="116" y="48" width="140" height="44" rx="10" fill="#312e81" stroke="#818cf8" stroke-width="1.5"/>
+    <text x="186" y="75" text-anchor="middle" fill="#ffffff" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="700">Router Agent</text>
+
+    <!-- Connector lines -->
+    <path d="M 186 92 L 186 114 M 68 114 L 304 114 M 68 114 L 68 134 M 186 114 L 186 134 M 304 114 L 304 134" stroke="#6366f1" stroke-width="1.8" fill="none"/>
+
+    <!-- Specialist boxes -->
+    <rect x="18" y="134" width="100" height="42" rx="9" fill="#064e3b" stroke="#34d399" stroke-width="1.2"/>
+    <text x="68" y="160" text-anchor="middle" fill="#ecfdf5" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">Billing</text>
+
+    <rect x="136" y="134" width="100" height="42" rx="9" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="186" y="160" text-anchor="middle" fill="#f0f9ff" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">Technical</text>
+
+    <rect x="254" y="134" width="100" height="42" rx="9" fill="#4c1d95" stroke="#a78bfa" stroke-width="1.2"/>
+    <text x="304" y="160" text-anchor="middle" fill="#f5f3ff" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">FAQ (RAG)</text>
+
+    <!-- Escalation bar -->
+    <path d="M 68 176 L 68 194 M 186 176 L 186 194 M 68 194 L 186 194 M 186 194 L 186 206" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 3" fill="none"/>
+    <rect x="56" y="206" width="260" height="42" rx="10" fill="#78350f" fill-opacity="0.65" stroke="#fbbf24" stroke-width="1.4"/>
+    <text x="186" y="232" text-anchor="middle" fill="#fef3c7" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="700">Human Escalation &amp; Ticket TKT-*</text>
+  </g>
+
+  <rect x="0" y="374" width="1200" height="6" fill="url(#accentGrad)"/>
+</svg>
