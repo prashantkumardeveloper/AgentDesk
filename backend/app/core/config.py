@@ -1,5 +1,6 @@
 """Centralized configuration for the AgentDesk backend."""
 
+import os
 from functools import lru_cache
 from typing import List
 
@@ -41,8 +42,8 @@ class Settings(BaseSettings):
     mongodb_uri: str = Field(default="")
     mongodb_db_name: str = Field(default="agentdesk")
 
-    # Local persistence for Demo Store
-    persist_demo_store: bool = Field(default=True)
+    # Local persistence for Demo Store (disabled on serverless Vercel)
+    persist_demo_store: bool = Field(default_factory=lambda: os.environ.get("VERCEL") != "1")
 
     @property
     def cors_origin_list(self) -> List[str]:
