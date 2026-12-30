@@ -17,12 +17,25 @@
 [![MongoDB](https://img.shields.io/badge/MongoDB-Motor-47A248?style=for-the-badge&logo=mongodb&logoColor=white)](https://www.mongodb.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-black?style=for-the-badge&logo=vercel)](https://agentdesk-lemon.vercel.app)
+
 </div>
+
+---
+
+## 🚀 Live Demo
+
+**AgentDesk is live!**
+
+[Visit AgentDesk – Live Application](https://agentdesk-lemon.vercel.app)
+
+AgentDesk is deployed on **Vercel** using **Vercel Services** (`vercel.json`), serving both the **Next.js 15 App Router** frontend and the **FastAPI + LangGraph** Python serverless backend under unified same-origin `/api/*` routing (with interactive OpenAPI Swagger docs at `/docs`). The live deployment currently runs in transparent **Demo Mode** with an in-memory **Demo Store** so anyone can test multi-agent routing, RAG knowledge retrieval, analytics, and ticket escalation immediately without external API keys.
 
 ---
 
 ## Table of Contents
 
+- [Live Demo](#-live-demo)
 - [Project Overview](#project-overview)
 - [Problem Statement](#problem-statement)
 - [Key Features](#key-features)
