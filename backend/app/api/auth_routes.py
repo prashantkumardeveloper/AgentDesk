@@ -146,7 +146,7 @@ async def register(payload: RegisterRequest, request: Request, response: Respons
             "expires_at": session_expiry(True),
         },
     )
-    set_session_cookie(response, session_id, remember_me=True)
+    set_session_cookie(response, session_id, user_doc, remember_me=True)
     logger.info("Registered new user %s (role=%s)", user_id, assigned_role.value)
 
     return AuthResponse(
@@ -179,7 +179,7 @@ async def login(payload: LoginRequest, request: Request, response: Response) -> 
             "expires_at": session_expiry(payload.remember_me),
         },
     )
-    set_session_cookie(response, session_id, remember_me=payload.remember_me)
+    set_session_cookie(response, session_id, user_doc, remember_me=payload.remember_me)
     logger.info("User %s signed in", user_doc["id"])
 
     return AuthResponse(
@@ -192,10 +192,10 @@ async def login(payload: LoginRequest, request: Request, response: Response) -> 
 async def logout(request: Request, response: Response) -> Dict[str, Any]:
     cookie_val = request.cookies.get(SESSION_COOKIE_NAME)
     if cookie_val:
-        session_id = verify_signed_session(cookie_val)
-        if session_id:
+        claims = verify_signed_session(cookie_val)
+        if claims and claims.get("sid"):
             repo = (await _services(request))["repo"]
-            await repo.delete_many("sessions", {"session_id": session_id})
+            await repo.delete_many("sessions", {"session_id": claims["sid"]})
     clear_session_cookie(response)
     return {"logged_out": True}
 

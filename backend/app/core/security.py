@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
+import json
 import secrets
 import time
 from collections import defaultdict, deque
@@ -58,32 +60,64 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-def sign_session_id(session_id: str) -> str:
-    """Sign a session ID with HMAC-SHA256."""
+def _b64_encode(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
+
+
+def _b64_decode(data: str) -> bytes:
+    padding = "=" * (-len(data) % 4)
+    return base64.urlsafe_b64decode(data + padding)
+
+
+def sign_session_payload(payload: Dict[str, Any]) -> str:
+    """Encode and HMAC-SHA256 sign a session payload."""
+    body = _b64_encode(json.dumps(payload, separators=(",", ":"), default=str).encode("utf-8"))
     secret = get_settings().effective_auth_secret.encode("utf-8")
-    sig = hmac.new(secret, session_id.encode("utf-8"), hashlib.sha256).hexdigest()
-    return f"{session_id}.{sig}"
+    sig = hmac.new(secret, body.encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"{body}.{sig}"
 
 
-def verify_signed_session(cookie_value: str) -> Optional[str]:
-    """Verify HMAC signature and return the raw session_id if valid."""
+def verify_signed_session(cookie_value: str) -> Optional[Dict[str, Any]]:
+    """Verify HMAC signature and expiry, returning the decoded session payload."""
     if not cookie_value or "." not in cookie_value:
         return None
-    session_id, sig = cookie_value.rsplit(".", 1)
+    body, sig = cookie_value.rsplit(".", 1)
     secret = get_settings().effective_auth_secret.encode("utf-8")
-    expected_sig = hmac.new(secret, session_id.encode("utf-8"), hashlib.sha256).hexdigest()
-    if hmac.compare_digest(sig, expected_sig):
-        return session_id
-    return None
+    expected_sig = hmac.new(secret, body.encode("utf-8"), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(sig, expected_sig):
+        return None
+    try:
+        payload = json.loads(_b64_decode(body).decode("utf-8"))
+        exp = float(payload.get("exp", 0))
+        if exp < time.time():
+            return None
+        return payload
+    except Exception:
+        return None
 
 
-def set_session_cookie(response: Response, session_id: str, remember_me: bool = False) -> None:
-    """Attach HTTP-only session cookie with production-safe flags."""
+def set_session_cookie(
+    response: Response,
+    session_id: str,
+    user_doc: Dict[str, Any],
+    remember_me: bool = False,
+) -> None:
+    """Attach HTTP-only signed session cookie with production-safe flags."""
     settings = get_settings()
     max_age = 30 * 24 * 3600 if remember_me else 24 * 3600
+    payload = {
+        "sid": session_id,
+        "uid": user_doc["id"],
+        "name": user_doc["name"],
+        "email": user_doc["email"],
+        "role": user_doc["role"],
+        "cid": user_doc["customer_id"],
+        "verified": bool(user_doc.get("email_verified", False)),
+        "exp": int(time.time()) + max_age,
+    }
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
-        value=sign_session_id(session_id),
+        value=sign_session_payload(payload),
         httponly=True,
         secure=settings.is_production,
         samesite="lax",
@@ -134,44 +168,81 @@ def client_ip(request: Request) -> str:
 
 
 async def get_optional_user(request: Request) -> Optional[UserPublic]:
-    """Resolve authenticated user from HTTP-only session cookie, or None."""
+    """Resolve authenticated user from HMAC-signed HTTP-only cookie and server-side session."""
     cookie_val = request.cookies.get(SESSION_COOKIE_NAME)
     if not cookie_val:
         return None
-    session_id = verify_signed_session(cookie_val)
-    if not session_id:
+    claims = verify_signed_session(cookie_val)
+    if not claims:
         return None
 
     svc = await _get_services(request)
     repo = svc["repo"]
-    session = await repo.find_one("sessions", "session_id", session_id)
-    if not session:
-        return None
+    session_id = claims.get("sid")
+    user_id = claims.get("uid")
 
-    expires_raw = session.get("expires_at")
-    if expires_raw:
-        try:
-            expires_dt = datetime.fromisoformat(str(expires_raw).replace("Z", "+00:00"))
-            if expires_dt.tzinfo is None:
-                expires_dt = expires_dt.replace(tzinfo=timezone.utc)
-            if expires_dt < datetime.now(timezone.utc):
-                await repo.delete_many("sessions", {"session_id": session_id})
-                return None
-        except Exception:
+    if repo.db_mode == "mongodb":
+        session = await repo.find_one("sessions", "session_id", session_id)
+        if not session:
             return None
+        user_doc = await repo.find_one("users", "id", user_id)
+        if not user_doc:
+            return None
+        return UserPublic(
+            id=user_doc["id"],
+            name=user_doc["name"],
+            email=user_doc["email"],
+            role=UserRole(user_doc["role"]),
+            customer_id=user_doc["customer_id"],
+            email_verified=bool(user_doc.get("email_verified", False)),
+            created_at=user_doc["created_at"],
+        )
 
-    user_doc = await repo.find_one("users", "id", session.get("user_id"))
-    if not user_doc:
-        return None
+    # In demo_store mode, check local session if user exists in this worker; otherwise honor HMAC-verified claims
+    user_doc = await repo.find_one("users", "id", user_id)
+    if user_doc:
+        session = await repo.find_one("sessions", "session_id", session_id)
+        if not session:
+            return None
+        return UserPublic(
+            id=user_doc["id"],
+            name=user_doc["name"],
+            email=user_doc["email"],
+            role=UserRole(user_doc["role"]),
+            customer_id=user_doc["customer_id"],
+            email_verified=bool(user_doc.get("email_verified", False)),
+            created_at=user_doc["created_at"],
+        )
+
+    # Serverless worker hydration for demo_store when request lands on a different worker
+    cid = claims.get("cid", "")
+    existing_cust = await repo.get_customer(cid)
+    if not existing_cust and cid:
+        await repo.insert_one(
+            "customers",
+            {
+                "customer_id": cid,
+                "name": claims.get("name", "Customer"),
+                "email": claims.get("email", ""),
+                "company": "AgentDesk Workspace",
+                "plan": "Starter Plan",
+                "subscription_status": "active",
+                "billing_cycle": "monthly",
+                "mrr": 29.0,
+                "next_billing_date": "2027-01-30",
+                "account_health": "healthy",
+                "recent_error": None,
+            },
+        )
 
     return UserPublic(
-        id=user_doc["id"],
-        name=user_doc["name"],
-        email=user_doc["email"],
-        role=UserRole(user_doc["role"]),
-        customer_id=user_doc["customer_id"],
-        email_verified=bool(user_doc.get("email_verified", False)),
-        created_at=user_doc["created_at"],
+        id=str(user_id),
+        name=str(claims.get("name", "User")),
+        email=str(claims.get("email", "")),
+        role=UserRole(claims.get("role", "customer")),
+        customer_id=str(cid),
+        email_verified=bool(claims.get("verified", False)),
+        created_at=datetime.now(timezone.utc),
     )
 
 
