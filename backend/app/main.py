@@ -2,32 +2,46 @@
 
 from __future__ import annotations
 
+import asyncio
+import sys
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import router as api_router
-from app.core.config import Settings, get_settings
-from app.core.llm_provider import get_llm_provider
-from app.core.logging import logger
-from app.database.repository import DatabaseRepository
-from app.orchestration.orchestrator import MultiAgentOrchestrator
-from app.services.analytics_service import AnalyticsService
-from app.services.knowledge_service import KnowledgeService
-from app.tools.support_tools import SupportToolbox
+# Ensure backend root is on sys.path for serverless entrypoints
+_BACKEND_ROOT = str(Path(__file__).resolve().parents[1])
+if _BACKEND_ROOT not in sys.path:
+    sys.path.insert(0, _BACKEND_ROOT)
+
+from app.api.routes import router as api_router  # noqa: E402
+from app.core.config import Settings, get_settings  # noqa: E402
+from app.core.llm_provider import get_llm_provider  # noqa: E402
+from app.core.logging import logger  # noqa: E402
+from app.database.repository import DatabaseRepository  # noqa: E402
+from app.orchestration.orchestrator import MultiAgentOrchestrator  # noqa: E402
+from app.services.analytics_service import AnalyticsService  # noqa: E402
+from app.services.knowledge_service import KnowledgeService  # noqa: E402
+from app.tools.support_tools import SupportToolbox  # noqa: E402
+
+_init_lock = asyncio.Lock()
 
 
-def create_app(
-    settings_override: Optional[Settings] = None,
+async def init_app_services(
+    app: FastAPI,
+    settings: Settings,
     persist_demo: Optional[bool] = None,
-) -> FastAPI:
-    """Create and configure the AgentDesk FastAPI application."""
-    settings = settings_override or get_settings()
+) -> dict:
+    """Initialize and cache application services on app.state (idempotent for serverless)."""
+    if hasattr(app.state, "services") and app.state.services:
+        return app.state.services
 
-    @asynccontextmanager
-    async def lifespan(app: FastAPI):
+    async with _init_lock:
+        if hasattr(app.state, "services") and app.state.services:
+            return app.state.services
+
         repo = DatabaseRepository(settings=settings, persist_demo=persist_demo)
         await repo.initialize()
 
@@ -52,8 +66,21 @@ def create_app(
             llm.provider_name,
             repo.db_mode,
         )
+        return app.state.services
+
+
+def create_app(
+    settings_override: Optional[Settings] = None,
+    persist_demo: Optional[bool] = None,
+) -> FastAPI:
+    """Create and configure the AgentDesk FastAPI application."""
+    settings = settings_override or get_settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        services = await init_app_services(app, settings, persist_demo=persist_demo)
         yield
-        await repo.close()
+        await services["repo"].close()
 
     app = FastAPI(
         title=f"{settings.project_name} API",
@@ -63,6 +90,7 @@ def create_app(
         docs_url="/docs",
         redoc_url="/redoc",
     )
+    app.state.init_services = lambda: init_app_services(app, settings, persist_demo=persist_demo)
 
     app.add_middleware(
         CORSMiddleware,

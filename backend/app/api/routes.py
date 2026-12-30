@@ -33,13 +33,15 @@ from app.models.schemas import (
 router = APIRouter(prefix="/api", tags=["AgentDesk API"])
 
 
-def _services(request: Request) -> Dict[str, Any]:
+async def _services(request: Request) -> Dict[str, Any]:
+    if not hasattr(request.app.state, "services") or not request.app.state.services:
+        await request.app.state.init_services()
     return request.app.state.services
 
 
 @router.get("/health", response_model=HealthResponse, summary="System health & mode check")
 async def health_check(request: Request) -> HealthResponse:
-    svc = _services(request)
+    svc = await _services(request)
     settings = get_settings()
     articles = await svc["kb"].list_articles()
     return HealthResponse(
@@ -56,14 +58,14 @@ async def health_check(request: Request) -> HealthResponse:
 
 @router.get("/customers", response_model=List[CustomerModel], summary="List mock customer profiles")
 async def list_customers(request: Request) -> List[CustomerModel]:
-    repo = _services(request)["repo"]
+    repo = (await _services(request))["repo"]
     docs = await repo.list_collection("customers")
     return [CustomerModel(**d) for d in docs]
 
 
 @router.get("/conversations", response_model=List[ConversationModel], summary="List conversations")
 async def list_conversations(request: Request) -> List[ConversationModel]:
-    repo = _services(request)["repo"]
+    repo = (await _services(request))["repo"]
     docs = await repo.list_collection("conversations", sort_field="updated_at")
     return [ConversationModel(**d) for d in docs]
 
@@ -75,7 +77,7 @@ async def list_conversations(request: Request) -> List[ConversationModel]:
     summary="Create a new customer conversation",
 )
 async def create_conversation(payload: ConversationCreateRequest, request: Request) -> ConversationModel:
-    repo = _services(request)["repo"]
+    repo = (await _services(request))["repo"]
     customer = await repo.get_customer(payload.customer_id)
     if not customer:
         raise HTTPException(status_code=404, detail=f"Customer '{payload.customer_id}' not found")
@@ -100,7 +102,7 @@ async def create_conversation(payload: ConversationCreateRequest, request: Reque
 
 @router.get("/conversations/{conversation_id}", summary="Get conversation details and messages")
 async def get_conversation_detail(conversation_id: str, request: Request) -> Dict[str, Any]:
-    repo = _services(request)["repo"]
+    repo = (await _services(request))["repo"]
     conv_doc = await repo.find_one("conversations", "id", conversation_id)
     if not conv_doc:
         raise HTTPException(status_code=404, detail="Conversation not found")
@@ -126,7 +128,7 @@ async def get_conversation_detail(conversation_id: str, request: Request) -> Dic
 
 @router.delete("/conversations/{conversation_id}", summary="Delete a conversation")
 async def delete_conversation(conversation_id: str, request: Request) -> Dict[str, Any]:
-    repo = _services(request)["repo"]
+    repo = (await _services(request))["repo"]
     deleted = await repo.delete_many("conversations", {"id": conversation_id})
     if not deleted:
         raise HTTPException(status_code=404, detail="Conversation not found")
@@ -137,7 +139,7 @@ async def delete_conversation(conversation_id: str, request: Request) -> Dict[st
 
 @router.post("/chat", response_model=ChatResponse, summary="Send a message to the Multi-Agent Orchestrator")
 async def chat_with_agents(payload: ChatRequest, request: Request) -> ChatResponse:
-    svc = _services(request)
+    svc = await _services(request)
     repo = svc["repo"]
     orchestrator = svc["orchestrator"]
     llm = svc["llm"]
@@ -256,7 +258,7 @@ async def list_tickets(
     status_filter: Optional[str] = None,
     priority: Optional[str] = None,
 ) -> List[SupportTicketModel]:
-    repo = _services(request)["repo"]
+    repo = (await _services(request))["repo"]
     filters: Dict[str, Any] = {}
     if status_filter:
         filters["status"] = status_filter
@@ -273,7 +275,7 @@ async def list_tickets(
     summary="Create a support ticket manually",
 )
 async def create_ticket(payload: TicketCreateRequest, request: Request) -> SupportTicketModel:
-    svc = _services(request)
+    svc = await _services(request)
     toolbox = svc["toolbox"]
     ticket, _ = await toolbox.create_support_ticket(
         customer_id=payload.customer_id,
@@ -289,7 +291,7 @@ async def create_ticket(payload: TicketCreateRequest, request: Request) -> Suppo
 
 @router.get("/tickets/{ticket_id}", response_model=SupportTicketModel, summary="Get ticket by ID")
 async def get_ticket(ticket_id: str, request: Request) -> SupportTicketModel:
-    repo = _services(request)["repo"]
+    repo = (await _services(request))["repo"]
     doc = await repo.find_one("tickets", "ticket_id", ticket_id)
     if not doc:
         raise HTTPException(status_code=404, detail="Ticket not found")
@@ -298,7 +300,7 @@ async def get_ticket(ticket_id: str, request: Request) -> SupportTicketModel:
 
 @router.patch("/tickets/{ticket_id}", response_model=SupportTicketModel, summary="Update ticket status or priority")
 async def update_ticket(ticket_id: str, payload: TicketUpdateRequest, request: Request) -> SupportTicketModel:
-    repo = _services(request)["repo"]
+    repo = (await _services(request))["repo"]
     updates = payload.model_dump(exclude_none=True)
     if not updates:
         raise HTTPException(status_code=400, detail="No update fields supplied")
@@ -314,13 +316,13 @@ async def update_ticket(ticket_id: str, payload: TicketUpdateRequest, request: R
 
 @router.get("/agents/status", response_model=List[AgentInfoResponse], summary="Get live agent roster & statuses")
 async def get_agents_status(request: Request) -> List[AgentInfoResponse]:
-    orchestrator = _services(request)["orchestrator"]
+    orchestrator = (await _services(request))["orchestrator"]
     return await orchestrator.get_agents_status()
 
 
 @router.get("/agents/activity", response_model=List[AgentActivityStep], summary="List recent agent execution activity")
 async def get_agents_activity(request: Request, limit: int = 50) -> List[AgentActivityStep]:
-    repo = _services(request)["repo"]
+    repo = (await _services(request))["repo"]
     docs = await repo.list_collection("agent_activity", sort_field="timestamp", limit=min(limit, 200))
     return [AgentActivityStep(**d) for d in docs]
 
@@ -330,7 +332,7 @@ async def get_agents_activity(request: Request, limit: int = 50) -> List[AgentAc
 
 @router.get("/analytics", summary="Get admin dashboard analytics")
 async def get_analytics(request: Request) -> Dict[str, Any]:
-    analytics = _services(request)["analytics"]
+    analytics = (await _services(request))["analytics"]
     return await analytics.get_dashboard_analytics()
 
 
@@ -339,13 +341,13 @@ async def get_analytics(request: Request) -> Dict[str, Any]:
 
 @router.get("/knowledge-base", response_model=List[KnowledgeArticle], summary="List all Knowledge Base articles")
 async def list_kb_articles(request: Request, category: Optional[str] = None) -> List[KnowledgeArticle]:
-    kb = _services(request)["kb"]
+    kb = (await _services(request))["kb"]
     return await kb.list_articles(category=category)
 
 
 @router.post("/knowledge-base/search", response_model=List[KBSearchResult], summary="Semantic & TF-IDF KB search")
 async def search_kb(payload: KBSearchRequest, request: Request) -> List[KBSearchResult]:
-    kb = _services(request)["kb"]
+    kb = (await _services(request))["kb"]
     return await kb.search(query=payload.query, category=payload.category, top_k=payload.top_k)
 
 
@@ -356,7 +358,7 @@ async def search_kb(payload: KBSearchRequest, request: Request) -> List[KBSearch
     summary="Add a Knowledge Base article",
 )
 async def create_kb_article(payload: KBCreateRequest, request: Request) -> KnowledgeArticle:
-    kb = _services(request)["kb"]
+    kb = (await _services(request))["kb"]
     return await kb.add_article(
         title=payload.title,
         category=payload.category,
