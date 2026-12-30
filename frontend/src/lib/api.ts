@@ -2,6 +2,7 @@ import type {
   AgentActivityStep,
   AgentInfoResponse,
   AnalyticsResponse,
+  AuthResponse,
   ChatResponse,
   ConversationModel,
   CustomerModel,
@@ -12,6 +13,8 @@ import type {
   SupportTicketModel,
   TicketPriority,
   TicketStatus,
+  UserPublic,
+  UserRole,
 } from "@/types/api";
 
 const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL;
@@ -28,6 +31,7 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const url = `${API_BASE_URL}${path}`;
   const response = await fetch(url, {
     ...init,
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
       ...(init?.headers || {}),
@@ -127,5 +131,56 @@ export const apiClient = {
     apiFetch<KnowledgeArticle>("/api/knowledge-base", {
       method: "POST",
       body: JSON.stringify(payload),
+    }),
+
+  // --- Auth & Admin Users ---
+  register: (payload: {
+    name: string;
+    email: string;
+    password: string;
+    confirm_password: string;
+  }) =>
+    apiFetch<AuthResponse>("/api/auth/register", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  login: (payload: { email: string; password: string; remember_me?: boolean }) =>
+    apiFetch<AuthResponse>("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  logout: () =>
+    apiFetch<{ logged_out: boolean }>("/api/auth/logout", {
+      method: "POST",
+    }),
+  me: () => apiFetch<UserPublic>("/api/auth/me"),
+  forgotPassword: (email: string) =>
+    apiFetch<{ accepted: boolean; message: string; reset_token_preview?: string }>(
+      "/api/auth/forgot-password",
+      {
+        method: "POST",
+        body: JSON.stringify({ email }),
+      }
+    ),
+  resetPassword: (payload: {
+    token: string;
+    new_password: string;
+    confirm_password: string;
+  }) =>
+    apiFetch<{ reset: boolean; message: string }>("/api/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  verifyEmail: (token: string) =>
+    apiFetch<{ verified: boolean; message: string }>("/api/auth/verify-email", {
+      method: "POST",
+      body: JSON.stringify({ token }),
+    }),
+  googleOAuthStatus: () => apiFetch<{ configured: boolean }>("/api/auth/google"),
+  listAdminUsers: () => apiFetch<UserPublic[]>("/api/admin/users"),
+  updateUserRole: (userId: string, role: UserRole) =>
+    apiFetch<UserPublic>(`/api/admin/users/${userId}/role`, {
+      method: "PATCH",
+      body: JSON.stringify({ role }),
     }),
 };

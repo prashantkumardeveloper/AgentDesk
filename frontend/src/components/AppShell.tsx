@@ -2,13 +2,15 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
   BookOpen,
   Bot,
   Cpu,
   Home,
+  LogIn,
+  LogOut,
   Mail,
   Menu,
   MessageSquare,
@@ -16,21 +18,24 @@ import {
   Settings,
   Sun,
   Ticket,
+  Users,
   X,
 } from "lucide-react";
 import { SITE_CONFIG } from "@/config/site";
 import { apiClient } from "@/lib/api";
 import type { HealthResponse } from "@/types/api";
+import { useAuth } from "./AuthProvider";
 import { useTheme } from "./ThemeProvider";
 
-const NAV_ITEMS = [
-  { href: "/", label: "Overview", icon: Home },
-  { href: "/chat", label: "Support Chat", icon: MessageSquare },
-  { href: "/agents", label: "Agent Dashboard", icon: Cpu },
-  { href: "/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/tickets", label: "Support Tickets", icon: Ticket },
-  { href: "/knowledge-base", label: "Knowledge Base", icon: BookOpen },
-  { href: "/settings", label: "Settings / About", icon: Settings },
+const BASE_NAV_ITEMS = [
+  { href: "/", label: "Overview", icon: Home, adminOnly: false },
+  { href: "/chat", label: "Support Chat", icon: MessageSquare, adminOnly: false },
+  { href: "/agents", label: "Agent Dashboard", icon: Cpu, adminOnly: true },
+  { href: "/analytics", label: "Analytics", icon: BarChart3, adminOnly: true },
+  { href: "/tickets", label: "Support Tickets", icon: Ticket, adminOnly: false },
+  { href: "/knowledge-base", label: "Knowledge Base", icon: BookOpen, adminOnly: false },
+  { href: "/admin/users", label: "User Management", icon: Users, adminOnly: true },
+  { href: "/settings", label: "Settings / About", icon: Settings, adminOnly: false },
 ];
 
 export function AppShell({
@@ -45,7 +50,9 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { theme, toggleTheme } = useTheme();
+  const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [health, setHealth] = useState<HealthResponse | null>(null);
 
@@ -63,6 +70,15 @@ export function AppShell({
       active = false;
     };
   }, []);
+
+  const visibleNav = BASE_NAV_ITEMS.filter(
+    (item) => !item.adminOnly || user?.role === "admin"
+  );
+
+  const handleLogout = async () => {
+    await logout();
+    router.push("/login");
+  };
 
   const SidebarContent = (
     <div className="flex h-full flex-col justify-between">
@@ -91,7 +107,7 @@ export function AppShell({
         </div>
 
         <nav className="space-y-1 p-3">
-          {NAV_ITEMS.map((item) => {
+          {visibleNav.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href;
             return (
@@ -140,23 +156,62 @@ export function AppShell({
           </div>
         </div>
 
-        <div className="flex items-center justify-between px-1">
-          <div className="min-w-0">
-            <p className="truncate text-xs font-semibold text-slate-800 dark:text-slate-200">
-              {SITE_CONFIG.developer.name}
-            </p>
-            <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
-              Portfolio Project
-            </p>
+        {user ? (
+          <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">
+                  {user.name}
+                </p>
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  {user.email}
+                </p>
+              </div>
+              <span
+                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                  user.role === "admin"
+                    ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
+                    : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                }`}
+              >
+                {user.role}
+              </span>
+            </div>
+            <div className="mt-2.5 flex items-center justify-between gap-2">
+              <button
+                onClick={handleLogout}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-rose-50 hover:text-rose-700 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-rose-950/40 dark:hover:text-rose-300"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Sign Out</span>
+              </button>
+              <button
+                onClick={toggleTheme}
+                className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 shadow-sm transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                aria-label="Toggle theme"
+              >
+                {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
-          <button
-            onClick={toggleTheme}
-            className="rounded-lg border border-slate-200 bg-white p-2 text-slate-600 shadow-sm transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-            aria-label="Toggle theme"
-          >
-            {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </button>
-        </div>
+        ) : (
+          <div className="flex items-center justify-between gap-2">
+            <Link
+              href="/login"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700"
+            >
+              <LogIn className="h-3.5 w-3.5" />
+              <span>Sign In</span>
+            </Link>
+            <button
+              onClick={toggleTheme}
+              className="rounded-lg border border-slate-200 bg-white p-2 text-slate-600 shadow-sm transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+              aria-label="Toggle theme"
+            >
+              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -16,6 +16,7 @@ _BACKEND_ROOT = str(Path(__file__).resolve().parents[1])
 if _BACKEND_ROOT not in sys.path:
     sys.path.insert(0, _BACKEND_ROOT)
 
+from app.api.auth_routes import auth_router  # noqa: E402
 from app.api.routes import router as api_router  # noqa: E402
 from app.core.config import Settings, get_settings  # noqa: E402
 from app.core.llm_provider import get_llm_provider  # noqa: E402
@@ -100,6 +101,16 @@ def create_app(
         allow_headers=["*"],
     )
 
+    @app.middleware("http")
+    async def add_security_headers(request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        return response
+
+    app.include_router(auth_router)
     app.include_router(api_router)
 
     @app.get("/", tags=["Root"])

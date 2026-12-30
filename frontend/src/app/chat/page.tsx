@@ -22,7 +22,9 @@ import {
   Wrench,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { useAuth } from "@/components/AuthProvider";
 import { FormattedText } from "@/components/FormattedText";
+import { ProtectedGate } from "@/components/ProtectedGate";
 import { AGENT_COLORS } from "@/config/site";
 import { apiClient } from "@/lib/api";
 import type {
@@ -63,8 +65,24 @@ const QUICK_PROMPTS = [
 ];
 
 export default function ChatPage() {
+  return (
+    <AppShell
+      title="Customer Support Chat"
+      subtitle="Multi-agent AI chat with live routing, tool execution, and human escalation"
+    >
+      <ProtectedGate>
+        <ChatWorkspace />
+      </ProtectedGate>
+    </AppShell>
+  );
+}
+
+function ChatWorkspace() {
+  const { user } = useAuth();
   const [customers, setCustomers] = useState<CustomerModel[]>([]);
-  const [selectedCustomerId, setSelectedCustomerId] = useState<string>("CUST-101");
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string>(
+    user?.customer_id || "CUST-101"
+  );
   const [conversations, setConversations] = useState<ConversationModel[]>([]);
   const [activeConv, setActiveConv] = useState<ConversationModel | null>(null);
   const [messages, setMessages] = useState<MessageModel[]>([]);
@@ -158,8 +176,13 @@ export default function ChatPage() {
     const trimmed = textToSend.trim();
     if (!trimmed || sending) return;
 
-    const custId = overrideCustomerId || selectedCustomerId;
-    if (overrideCustomerId) setSelectedCustomerId(overrideCustomerId);
+    const custId =
+      user?.role === "admin"
+        ? overrideCustomerId || selectedCustomerId
+        : user?.customer_id || selectedCustomerId;
+    if (overrideCustomerId && user?.role === "admin") {
+      setSelectedCustomerId(overrideCustomerId);
+    }
 
     setError(null);
     setSending(true);
@@ -216,10 +239,8 @@ export default function ChatPage() {
   const latestTraceAgentTypes = new Set(activityTrace.slice(-3).map((s) => s.agent_type));
 
   return (
-    <AppShell
-      title="Customer Support Chat"
-      subtitle="Multi-agent AI chat with live routing, tool execution, and human escalation"
-      actions={
+    <>
+      <div className="mb-4 flex justify-end">
         <button
           onClick={handleNewConversation}
           className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700"
@@ -227,8 +248,7 @@ export default function ChatPage() {
           <Plus className="h-4 w-4" />
           <span>New Conversation</span>
         </button>
-      }
-    >
+      </div>
       {error && (
         <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
           <div className="flex items-center gap-2">
@@ -246,20 +266,26 @@ export default function ChatPage() {
         <section className="flex min-w-0 flex-col gap-4 lg:col-span-3">
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Customer Persona
+              {user?.role === "admin" ? "Customer Persona" : "Your Account"}
             </label>
-            <select
-              value={selectedCustomerId}
-              disabled={Boolean(activeConv)}
-              onChange={(e) => setSelectedCustomerId(e.target.value)}
-              className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 outline-none focus:border-indigo-500 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-            >
-              {customers.map((c) => (
-                <option key={c.customer_id} value={c.customer_id}>
-                  {c.name} ({c.plan})
-                </option>
-              ))}
-            </select>
+            {user?.role === "admin" ? (
+              <select
+                value={selectedCustomerId}
+                disabled={Boolean(activeConv)}
+                onChange={(e) => setSelectedCustomerId(e.target.value)}
+                className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 outline-none focus:border-indigo-500 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              >
+                {customers.map((c) => (
+                  <option key={c.customer_id} value={c.customer_id}>
+                    {c.name} ({c.plan})
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <div className="mt-2 text-xs font-semibold text-slate-800 dark:text-slate-100">
+                {user?.name} ({user?.email})
+              </div>
+            )}
             {activeCustomer && (
               <div className="mt-3 space-y-1 rounded-xl bg-slate-50 p-2.5 text-[11px] text-slate-600 dark:bg-slate-800/70 dark:text-slate-300">
                 <div className="flex justify-between">
@@ -675,6 +701,6 @@ export default function ChatPage() {
           </div>
         </aside>
       </div>
-    </AppShell>
+    </>
   );
 }

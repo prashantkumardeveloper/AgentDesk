@@ -2,6 +2,23 @@ export type AgentType = "router" | "billing" | "technical" | "faq" | "escalation
 export type AgentStatusValue = "idle" | "active" | "completed" | "escalated" | "error";
 export type TicketPriority = "low" | "medium" | "high" | "urgent";
 export type TicketStatus = "open" | "in_progress" | "resolved" | "closed";
+export type UserRole = "customer" | "admin";
+
+export interface UserPublic {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  customer_id: string;
+  email_verified: boolean;
+  created_at: string;
+}
+
+export interface AuthResponse {
+  user: UserPublic;
+  message: string;
+  verification_token_preview?: string | null;
+}
 
 export interface ToolCallRecord {
   tool_name: string;

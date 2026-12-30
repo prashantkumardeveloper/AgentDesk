@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { BookOpen, Loader2, Plus, Search, Sparkles, Tag, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { useAuth } from "@/components/AuthProvider";
 import { apiClient } from "@/lib/api";
 import type { KBSearchResult, KnowledgeArticle } from "@/types/api";
 
@@ -15,6 +16,7 @@ const CATEGORIES = [
 ];
 
 export default function KnowledgeBasePage() {
+  const { user } = useAuth();
   const [articles, setArticles] = useState<KnowledgeArticle[]>([]);
   const [searchResults, setSearchResults] = useState<KBSearchResult[] | null>(null);
   const [query, setQuery] = useState("");
@@ -105,13 +107,15 @@ export default function KnowledgeBasePage() {
       title="Knowledge Base"
       subtitle="Modular RAG document store indexed with TF-IDF and vector cosine retrieval"
       actions={
-        <button
-          onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Add Article</span>
-        </button>
+        user?.role === "admin" ? (
+          <button
+            onClick={() => setModalOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Add Article</span>
+          </button>
+        ) : undefined
       }
     >
       {error && (

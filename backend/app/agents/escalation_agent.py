@@ -66,6 +66,7 @@ class EscalationAgent(BaseSupportAgent):
             escalation_reason=escalation_reason,
             context_messages=context_messages,
             assigned_queue=queue,
+            owner_user_id=ctx.owner_user_id,
         )
         tool_calls.append(tc1)
 

@@ -42,6 +42,11 @@ class TicketStatus(str, Enum):
     CLOSED = "closed"
 
 
+class UserRole(str, Enum):
+    CUSTOMER = "customer"
+    ADMIN = "admin"
+
+
 class ToolCallRecord(BaseModel):
     tool_name: str
     arguments: Dict[str, Any] = Field(default_factory=dict)
@@ -92,6 +97,7 @@ class MessageModel(BaseModel):
 class ConversationModel(BaseModel):
     id: str
     title: str
+    owner_user_id: Optional[str] = None
     customer_id: str
     customer_name: str
     customer_email: str
@@ -107,6 +113,7 @@ class ConversationModel(BaseModel):
 class SupportTicketModel(BaseModel):
     ticket_id: str
     conversation_id: str
+    owner_user_id: Optional[str] = None
     customer_id: str
     customer_name: str
     customer_email: str
@@ -260,3 +267,53 @@ class HealthResponse(BaseModel):
     db_mode: str
     agents_online: int
     knowledge_articles: int
+
+
+# --- Auth & User Schemas ---
+
+
+class UserPublic(BaseModel):
+    id: str
+    name: str
+    email: str
+    role: UserRole = UserRole.CUSTOMER
+    customer_id: str
+    email_verified: bool = False
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class RegisterRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    email: str = Field(min_length=5, max_length=200)
+    password: str = Field(min_length=8, max_length=128)
+    confirm_password: str = Field(min_length=8, max_length=128)
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=200)
+    password: str = Field(min_length=1, max_length=128)
+    remember_me: bool = False
+
+
+class AuthResponse(BaseModel):
+    user: UserPublic
+    message: str
+    verification_token_preview: Optional[str] = None
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=200)
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(min_length=10, max_length=256)
+    new_password: str = Field(min_length=8, max_length=128)
+    confirm_password: str = Field(min_length=8, max_length=128)
+
+
+class VerifyEmailRequest(BaseModel):
+    token: str = Field(min_length=10, max_length=256)
+
+
+class UserRoleUpdateRequest(BaseModel):
+    role: UserRole

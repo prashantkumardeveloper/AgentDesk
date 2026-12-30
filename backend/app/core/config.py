@@ -1,11 +1,14 @@
 """Centralized configuration for the AgentDesk backend."""
 
 import os
+import secrets
 from functools import lru_cache
 from typing import List
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_EPHEMERAL_AUTH_SECRET = secrets.token_urlsafe(32)
 
 
 class Settings(BaseSettings):
@@ -44,6 +47,24 @@ class Settings(BaseSettings):
 
     # Local persistence for Demo Store (disabled on serverless Vercel)
     persist_demo_store: bool = Field(default_factory=lambda: os.environ.get("VERCEL") != "1")
+
+    # Authentication & Security
+    auth_secret: str = Field(default="")
+    admin_emails: str = Field(default="developer.prashant.kumar@gmail.com,admin@agentdesk.ai")
+    google_client_id: str = Field(default="")
+    google_client_secret: str = Field(default="")
+
+    @property
+    def effective_auth_secret(self) -> str:
+        return self.auth_secret.strip() or _EPHEMERAL_AUTH_SECRET
+
+    @property
+    def admin_email_set(self) -> set[str]:
+        return {e.strip().lower() for e in self.admin_emails.split(",") if e.strip()}
+
+    @property
+    def is_production(self) -> bool:
+        return os.environ.get("VERCEL") == "1" or self.app_env.lower() == "production"
 
     @property
     def cors_origin_list(self) -> List[str]:

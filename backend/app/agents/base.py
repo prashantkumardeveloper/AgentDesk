@@ -21,6 +21,7 @@ class AgentContext:
     conversation_id: str
     customer_id: str
     query: str
+    owner_user_id: Optional[str] = None
     history: List[Dict[str, str]] = field(default_factory=list)
     customer_profile: Optional[Dict[str, Any]] = None
 

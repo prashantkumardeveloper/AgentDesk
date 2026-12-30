@@ -23,10 +23,19 @@ import {
   YAxis,
 } from "recharts";
 import { AppShell } from "@/components/AppShell";
+import { ProtectedGate } from "@/components/ProtectedGate";
 import { apiClient } from "@/lib/api";
 import type { AnalyticsResponse } from "@/types/api";
 
 export default function AnalyticsDashboardPage() {
+  return (
+    <ProtectedGate requireAdmin>
+      <AnalyticsDashboardInner />
+    </ProtectedGate>
+  );
+}
+
+function AnalyticsDashboardInner() {
   const [data, setData] = useState<AnalyticsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

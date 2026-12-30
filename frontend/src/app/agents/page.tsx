@@ -3,11 +3,20 @@
 import React, { useEffect, useState } from "react";
 import { Activity, CheckCircle2, Cpu, Loader2, RefreshCw, Wrench } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { ProtectedGate } from "@/components/ProtectedGate";
 import { AGENT_COLORS } from "@/config/site";
 import { apiClient } from "@/lib/api";
 import type { AgentActivityStep, AgentInfoResponse } from "@/types/api";
 
 export default function AgentsDashboardPage() {
+  return (
+    <ProtectedGate requireAdmin>
+      <AgentsDashboardInner />
+    </ProtectedGate>
+  );
+}
+
+function AgentsDashboardInner() {
   const [agents, setAgents] = useState<AgentInfoResponse[]>([]);
   const [activity, setActivity] = useState<AgentActivityStep[]>([]);
   const [loading, setLoading] = useState(true);

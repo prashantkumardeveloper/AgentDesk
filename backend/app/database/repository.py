@@ -21,6 +21,10 @@ from app.database.seed_data import (
 )
 
 COLLECTIONS = (
+    "users",
+    "sessions",
+    "password_resets",
+    "email_verifications",
     "customers",
     "payments",
     "invoices",
@@ -79,6 +83,10 @@ class DatabaseRepository:
 
     def _default_seed_payload(self) -> Dict[str, List[Dict[str, Any]]]:
         return {
+            "users": [],
+            "sessions": [],
+            "password_resets": [],
+            "email_verifications": [],
             "customers": copy.deepcopy(SEED_CUSTOMERS),
             "payments": copy.deepcopy(SEED_PAYMENTS),
             "invoices": copy.deepcopy(SEED_INVOICES),

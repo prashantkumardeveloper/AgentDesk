@@ -96,6 +96,10 @@ AgentDesk solves all four problems with deterministic-safe tool execution, trans
   - Supports **Google Gemini (`gemini-2.5-flash`)** when `GEMINI_API_KEY` is configured, and gracefully operates in clearly labeled **Demo Mode** with deterministic domain logic when offline or unconfigured.
 - **Modern SaaS UI/UX**:
   - Inspired by Linear, Intercom, and Stripe Dashboard with responsive desktop/mobile layouts, light & dark modes, and centralized developer branding.
+- **Authentication, RBAC & Security Hardening**:
+  - User registration (`/signup`), email/password login (`/login`), password reset (`/forgot-password`, `/reset-password`), email verification, and logout backed by `scrypt` password hashing, HMAC-signed HTTP-only session cookies, and server-side session storage.
+  - Role-Based Access Control (`customer` vs `admin`): customers access only their own conversations and tickets; admins access Analytics, Agent Dashboard, Ticket Management, Knowledge Base publishing, and User Management (`/admin/users`).
+  - Sliding-window rate limiting on auth & chat endpoints, strict backend ownership checks (`403 Forbidden`), and HTTP security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`).
 
 ---
 
@@ -264,6 +268,10 @@ Copy `.env.example` to `.env` (or `backend/.env` and `frontend/.env.local`) and 
 | `MONGODB_DB_NAME` | Target MongoDB database name | `agentdesk` |
 | `CORS_ORIGINS` | Allowed frontend origins | `http://localhost:3000,http://127.0.0.1:3000` |
 | `NEXT_PUBLIC_API_URL` | Backend base URL used by Next.js | `http://localhost:8000` |
+| `AUTH_SECRET` | Secret key for HMAC-signed session cookies | `""` |
+| `ADMIN_EMAILS` | Comma-separated emails granted `admin` role on signup | `developer.prashant.kumar@gmail.com,admin@agentdesk.ai` |
+| `GOOGLE_CLIENT_ID` | Optional Google OAuth client ID | `""` |
+| `GOOGLE_CLIENT_SECRET` | Optional Google OAuth client secret | `""` |
 
 ---
 

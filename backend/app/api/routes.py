@@ -1,14 +1,15 @@
-"""FastAPI REST API endpoints for AgentDesk."""
+"""FastAPI REST API endpoints for AgentDesk with RBAC and ownership enforcement."""
 
 from __future__ import annotations
 
 import uuid
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from app.agents.base import AgentContext
 from app.core.config import get_settings
+from app.core.security import client_ip, get_current_user, rate_limiter, require_admin
 from app.models.schemas import (
     AgentActivityStep,
     AgentInfoResponse,
@@ -27,6 +28,8 @@ from app.models.schemas import (
     SupportTicketModel,
     TicketCreateRequest,
     TicketUpdateRequest,
+    UserPublic,
+    UserRole,
     utc_now,
 )
 
@@ -37,6 +40,17 @@ async def _services(request: Request) -> Dict[str, Any]:
     if not hasattr(request.app.state, "services") or not request.app.state.services:
         await request.app.state.init_services()
     return request.app.state.services
+
+
+def _can_access_record(user: UserPublic, record: Dict[str, Any]) -> bool:
+    if user.role == UserRole.ADMIN:
+        return True
+    owner = record.get("owner_user_id")
+    if owner and owner == user.id:
+        return True
+    if record.get("customer_id") == user.customer_id:
+        return True
+    return False
 
 
 @router.get("/health", response_model=HealthResponse, summary="System health & mode check")
@@ -56,17 +70,29 @@ async def health_check(request: Request) -> HealthResponse:
     )
 
 
-@router.get("/customers", response_model=List[CustomerModel], summary="List mock customer profiles")
-async def list_customers(request: Request) -> List[CustomerModel]:
+@router.get("/customers", response_model=List[CustomerModel], summary="List authorized customer profiles")
+async def list_customers(
+    request: Request,
+    user: UserPublic = Depends(get_current_user),
+) -> List[CustomerModel]:
     repo = (await _services(request))["repo"]
-    docs = await repo.list_collection("customers")
-    return [CustomerModel(**d) for d in docs]
+    if user.role == UserRole.ADMIN:
+        docs = await repo.list_collection("customers")
+        return [CustomerModel(**d) for d in docs]
+
+    own = await repo.get_customer(user.customer_id)
+    return [CustomerModel(**own)] if own else []
 
 
-@router.get("/conversations", response_model=List[ConversationModel], summary="List conversations")
-async def list_conversations(request: Request) -> List[ConversationModel]:
+@router.get("/conversations", response_model=List[ConversationModel], summary="List user conversations")
+async def list_conversations(
+    request: Request,
+    user: UserPublic = Depends(get_current_user),
+) -> List[ConversationModel]:
     repo = (await _services(request))["repo"]
     docs = await repo.list_collection("conversations", sort_field="updated_at")
+    if user.role != UserRole.ADMIN:
+        docs = [d for d in docs if _can_access_record(user, d)]
     return [ConversationModel(**d) for d in docs]
 
 
@@ -76,16 +102,22 @@ async def list_conversations(request: Request) -> List[ConversationModel]:
     status_code=status.HTTP_201_CREATED,
     summary="Create a new customer conversation",
 )
-async def create_conversation(payload: ConversationCreateRequest, request: Request) -> ConversationModel:
+async def create_conversation(
+    payload: ConversationCreateRequest,
+    request: Request,
+    user: UserPublic = Depends(get_current_user),
+) -> ConversationModel:
     repo = (await _services(request))["repo"]
-    customer = await repo.get_customer(payload.customer_id)
+    target_customer_id = payload.customer_id if user.role == UserRole.ADMIN else user.customer_id
+    customer = await repo.get_customer(target_customer_id)
     if not customer:
-        raise HTTPException(status_code=404, detail=f"Customer '{payload.customer_id}' not found")
+        raise HTTPException(status_code=404, detail=f"Customer '{target_customer_id}' not found")
 
     now = utc_now()
     conv = ConversationModel(
         id=f"CONV-{uuid.uuid4().hex[:8].upper()}",
         title=payload.title or f"Support Session — {customer['name']}",
+        owner_user_id=user.id,
         customer_id=customer["customer_id"],
         customer_name=customer["name"],
         customer_email=customer["email"],
@@ -101,11 +133,17 @@ async def create_conversation(payload: ConversationCreateRequest, request: Reque
 
 
 @router.get("/conversations/{conversation_id}", summary="Get conversation details and messages")
-async def get_conversation_detail(conversation_id: str, request: Request) -> Dict[str, Any]:
+async def get_conversation_detail(
+    conversation_id: str,
+    request: Request,
+    user: UserPublic = Depends(get_current_user),
+) -> Dict[str, Any]:
     repo = (await _services(request))["repo"]
     conv_doc = await repo.find_one("conversations", "id", conversation_id)
     if not conv_doc:
         raise HTTPException(status_code=404, detail="Conversation not found")
+    if not _can_access_record(user, conv_doc):
+        raise HTTPException(status_code=403, detail="You do not have access to this conversation.")
 
     msgs = await repo.list_collection(
         "messages",
@@ -127,38 +165,54 @@ async def get_conversation_detail(conversation_id: str, request: Request) -> Dic
 
 
 @router.delete("/conversations/{conversation_id}", summary="Delete a conversation")
-async def delete_conversation(conversation_id: str, request: Request) -> Dict[str, Any]:
+async def delete_conversation(
+    conversation_id: str,
+    request: Request,
+    user: UserPublic = Depends(get_current_user),
+) -> Dict[str, Any]:
     repo = (await _services(request))["repo"]
-    deleted = await repo.delete_many("conversations", {"id": conversation_id})
-    if not deleted:
+    conv_doc = await repo.find_one("conversations", "id", conversation_id)
+    if not conv_doc:
         raise HTTPException(status_code=404, detail="Conversation not found")
+    if not _can_access_record(user, conv_doc):
+        raise HTTPException(status_code=403, detail="You do not have permission to delete this conversation.")
+
+    await repo.delete_many("conversations", {"id": conversation_id})
     await repo.delete_many("messages", {"conversation_id": conversation_id})
     await repo.delete_many("agent_activity", {"conversation_id": conversation_id})
     return {"deleted": True, "conversation_id": conversation_id}
 
 
 @router.post("/chat", response_model=ChatResponse, summary="Send a message to the Multi-Agent Orchestrator")
-async def chat_with_agents(payload: ChatRequest, request: Request) -> ChatResponse:
+async def chat_with_agents(
+    payload: ChatRequest,
+    request: Request,
+    user: UserPublic = Depends(get_current_user),
+) -> ChatResponse:
+    rate_limiter.check(f"chat:{user.id}:{client_ip(request)}", max_requests=40, window_seconds=60)
     svc = await _services(request)
     repo = svc["repo"]
     orchestrator = svc["orchestrator"]
     llm = svc["llm"]
 
-    # Resolve or create conversation
     if payload.conversation_id:
         conv_doc = await repo.find_one("conversations", "id", payload.conversation_id)
         if not conv_doc:
             raise HTTPException(status_code=404, detail="Conversation not found")
+        if not _can_access_record(user, conv_doc):
+            raise HTTPException(status_code=403, detail="You do not have access to this conversation.")
         conv = ConversationModel(**conv_doc)
     else:
-        customer = await repo.get_customer(payload.customer_id)
+        target_customer_id = payload.customer_id if user.role == UserRole.ADMIN else user.customer_id
+        customer = await repo.get_customer(target_customer_id)
         if not customer:
-            raise HTTPException(status_code=404, detail=f"Customer '{payload.customer_id}' not found")
+            raise HTTPException(status_code=404, detail=f"Customer '{target_customer_id}' not found")
         now = utc_now()
         short_title = payload.message.strip().split("\n")[0][:48]
         conv = ConversationModel(
             id=f"CONV-{uuid.uuid4().hex[:8].upper()}",
             title=short_title or f"Support Session — {customer['name']}",
+            owner_user_id=user.id,
             customer_id=customer["customer_id"],
             customer_name=customer["name"],
             customer_email=customer["email"],
@@ -169,7 +223,6 @@ async def chat_with_agents(payload: ChatRequest, request: Request) -> ChatRespon
         )
         await repo.insert_one("conversations", conv.model_dump())
 
-    # Fetch recent history before inserting new user message
     prior_msgs = await repo.list_collection(
         "messages",
         filters={"conversation_id": conv.id},
@@ -192,6 +245,7 @@ async def chat_with_agents(payload: ChatRequest, request: Request) -> ChatRespon
     ctx = AgentContext(
         conversation_id=conv.id,
         customer_id=conv.customer_id,
+        owner_user_id=conv.owner_user_id or user.id,
         query=payload.message.strip(),
         history=history,
         customer_profile=customer_profile,
@@ -252,11 +306,12 @@ async def chat_with_agents(payload: ChatRequest, request: Request) -> ChatRespon
 # --- Support Tickets ---
 
 
-@router.get("/tickets", response_model=List[SupportTicketModel], summary="List support tickets")
+@router.get("/tickets", response_model=List[SupportTicketModel], summary="List authorized support tickets")
 async def list_tickets(
     request: Request,
     status_filter: Optional[str] = None,
     priority: Optional[str] = None,
+    user: UserPublic = Depends(get_current_user),
 ) -> List[SupportTicketModel]:
     repo = (await _services(request))["repo"]
     filters: Dict[str, Any] = {}
@@ -265,6 +320,8 @@ async def list_tickets(
     if priority:
         filters["priority"] = priority
     docs = await repo.list_collection("tickets", filters=filters, sort_field="created_at")
+    if user.role != UserRole.ADMIN:
+        docs = [d for d in docs if _can_access_record(user, d)]
     return [SupportTicketModel(**d) for d in docs]
 
 
@@ -274,32 +331,49 @@ async def list_tickets(
     status_code=status.HTTP_201_CREATED,
     summary="Create a support ticket manually",
 )
-async def create_ticket(payload: TicketCreateRequest, request: Request) -> SupportTicketModel:
+async def create_ticket(
+    payload: TicketCreateRequest,
+    request: Request,
+    user: UserPublic = Depends(get_current_user),
+) -> SupportTicketModel:
     svc = await _services(request)
     toolbox = svc["toolbox"]
+    target_customer_id = payload.customer_id if user.role == UserRole.ADMIN else user.customer_id
     ticket, _ = await toolbox.create_support_ticket(
-        customer_id=payload.customer_id,
+        customer_id=target_customer_id,
         conversation_id=payload.conversation_id or f"CONV-{uuid.uuid4().hex[:8].upper()}",
         subject=payload.subject,
         summary=payload.summary,
         priority=payload.priority,
         escalation_reason=payload.escalation_reason,
         context_messages=[],
+        owner_user_id=user.id,
     )
     return ticket
 
 
 @router.get("/tickets/{ticket_id}", response_model=SupportTicketModel, summary="Get ticket by ID")
-async def get_ticket(ticket_id: str, request: Request) -> SupportTicketModel:
+async def get_ticket(
+    ticket_id: str,
+    request: Request,
+    user: UserPublic = Depends(get_current_user),
+) -> SupportTicketModel:
     repo = (await _services(request))["repo"]
     doc = await repo.find_one("tickets", "ticket_id", ticket_id)
     if not doc:
         raise HTTPException(status_code=404, detail="Ticket not found")
+    if not _can_access_record(user, doc):
+        raise HTTPException(status_code=403, detail="You do not have access to this ticket.")
     return SupportTicketModel(**doc)
 
 
-@router.patch("/tickets/{ticket_id}", response_model=SupportTicketModel, summary="Update ticket status or priority")
-async def update_ticket(ticket_id: str, payload: TicketUpdateRequest, request: Request) -> SupportTicketModel:
+@router.patch("/tickets/{ticket_id}", response_model=SupportTicketModel, summary="Update ticket status or priority (Admin only)")
+async def update_ticket(
+    ticket_id: str,
+    payload: TicketUpdateRequest,
+    request: Request,
+    admin: UserPublic = Depends(require_admin),
+) -> SupportTicketModel:
     repo = (await _services(request))["repo"]
     updates = payload.model_dump(exclude_none=True)
     if not updates:
@@ -320,8 +394,12 @@ async def get_agents_status(request: Request) -> List[AgentInfoResponse]:
     return await orchestrator.get_agents_status()
 
 
-@router.get("/agents/activity", response_model=List[AgentActivityStep], summary="List recent agent execution activity")
-async def get_agents_activity(request: Request, limit: int = 50) -> List[AgentActivityStep]:
+@router.get("/agents/activity", response_model=List[AgentActivityStep], summary="List recent agent execution activity (Admin only)")
+async def get_agents_activity(
+    request: Request,
+    limit: int = 50,
+    admin: UserPublic = Depends(require_admin),
+) -> List[AgentActivityStep]:
     repo = (await _services(request))["repo"]
     docs = await repo.list_collection("agent_activity", sort_field="timestamp", limit=min(limit, 200))
     return [AgentActivityStep(**d) for d in docs]
@@ -330,8 +408,11 @@ async def get_agents_activity(request: Request, limit: int = 50) -> List[AgentAc
 # --- Analytics ---
 
 
-@router.get("/analytics", summary="Get admin dashboard analytics")
-async def get_analytics(request: Request) -> Dict[str, Any]:
+@router.get("/analytics", summary="Get admin dashboard analytics (Admin only)")
+async def get_analytics(
+    request: Request,
+    admin: UserPublic = Depends(require_admin),
+) -> Dict[str, Any]:
     analytics = (await _services(request))["analytics"]
     return await analytics.get_dashboard_analytics()
 
@@ -355,9 +436,13 @@ async def search_kb(payload: KBSearchRequest, request: Request) -> List[KBSearch
     "/knowledge-base",
     response_model=KnowledgeArticle,
     status_code=status.HTTP_201_CREATED,
-    summary="Add a Knowledge Base article",
+    summary="Add a Knowledge Base article (Admin only)",
 )
-async def create_kb_article(payload: KBCreateRequest, request: Request) -> KnowledgeArticle:
+async def create_kb_article(
+    payload: KBCreateRequest,
+    request: Request,
+    admin: UserPublic = Depends(require_admin),
+) -> KnowledgeArticle:
     kb = (await _services(request))["kb"]
     return await kb.add_article(
         title=payload.title,

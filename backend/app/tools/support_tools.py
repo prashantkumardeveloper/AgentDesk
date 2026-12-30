@@ -217,6 +217,7 @@ class SupportToolbox:
         escalation_reason: str,
         context_messages: List[Dict[str, str]],
         assigned_queue: str = "Tier-2 Human Support",
+        owner_user_id: Optional[str] = None,
     ) -> tuple[SupportTicketModel, ToolCallRecord]:
         start = time.perf_counter()
         customer = await self._repo.get_customer(customer_id)
@@ -226,6 +227,7 @@ class SupportToolbox:
         ticket = SupportTicketModel(
             ticket_id=ticket_id,
             conversation_id=conversation_id,
+            owner_user_id=owner_user_id,
             customer_id=customer["customer_id"] if customer else customer_id,
             customer_name=customer["name"] if customer else "Guest Customer",
             customer_email=customer["email"] if customer else "guest@example.com",

@@ -12,7 +12,9 @@ import {
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { useAuth } from "@/components/AuthProvider";
 import { FormattedText } from "@/components/FormattedText";
+import { ProtectedGate } from "@/components/ProtectedGate";
 import { apiClient } from "@/lib/api";
 import type {
   CustomerModel,
@@ -36,6 +38,20 @@ const STATUS_BADGE: Record<TicketStatus, string> = {
 };
 
 export default function SupportTicketsPage() {
+  return (
+    <AppShell
+      title="Support Tickets"
+      subtitle="Escalated customer conversations, SLA priorities, and conversation context"
+    >
+      <ProtectedGate>
+        <SupportTicketsInner />
+      </ProtectedGate>
+    </AppShell>
+  );
+}
+
+function SupportTicketsInner() {
+  const { user } = useAuth();
   const [tickets, setTickets] = useState<SupportTicketModel[]>([]);
   const [customers, setCustomers] = useState<CustomerModel[]>([]);
   const [selected, setSelected] = useState<SupportTicketModel | null>(null);
@@ -132,28 +148,23 @@ export default function SupportTicketsPage() {
   };
 
   return (
-    <AppShell
-      title="Support Tickets"
-      subtitle="Escalated customer conversations, SLA priorities, and conversation context"
-      actions={
-        <div className="flex items-center gap-2">
-          <button
-            onClick={loadTickets}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            <span>Refresh</span>
-          </button>
-          <button
-            onClick={() => setModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700"
-          >
-            <Plus className="h-4 w-4" />
-            <span>New Ticket</span>
-          </button>
-        </div>
-      }
-    >
+    <>
+      <div className="mb-4 flex items-center justify-end gap-2">
+        <button
+          onClick={loadTickets}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+          <span>Refresh</span>
+        </button>
+        <button
+          onClick={() => setModalOpen(true)}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700"
+        >
+          <Plus className="h-4 w-4" />
+          <span>New Ticket</span>
+        </button>
+      </div>
       {error && (
         <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200">
           {error}
@@ -329,36 +340,38 @@ export default function SupportTicketsPage() {
                   </div>
                 </div>
 
-                <div className="border-t border-slate-100 pt-4 dark:border-slate-800">
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
-                    Resolution Notes
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={notesDraft}
-                    onChange={(e) => setNotesDraft(e.target.value)}
-                    placeholder="Add investigation or resolution notes..."
-                    className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-800 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                  />
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <button
-                      disabled={saving}
-                      onClick={() => handleUpdateStatus("in_progress")}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 disabled:opacity-50 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
-                    >
-                      <Clock className="h-3.5 w-3.5" />
-                      Mark In Progress
-                    </button>
-                    <button
-                      disabled={saving}
-                      onClick={() => handleUpdateStatus("resolved")}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Mark Resolved
-                    </button>
+                {user?.role === "admin" && (
+                  <div className="border-t border-slate-100 pt-4 dark:border-slate-800">
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                      Resolution Notes
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={notesDraft}
+                      onChange={(e) => setNotesDraft(e.target.value)}
+                      placeholder="Add investigation or resolution notes..."
+                      className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-800 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    />
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button
+                        disabled={saving}
+                        onClick={() => handleUpdateStatus("in_progress")}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 disabled:opacity-50 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                      >
+                        <Clock className="h-3.5 w-3.5" />
+                        Mark In Progress
+                      </button>
+                      <button
+                        disabled={saving}
+                        onClick={() => handleUpdateStatus("resolved")}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        Mark Resolved
+                      </button>
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             </div>
           ) : (
@@ -461,6 +474,6 @@ export default function SupportTicketsPage() {
           </div>
         </div>
       )}
-    </AppShell>
+    </>
   );
 }
