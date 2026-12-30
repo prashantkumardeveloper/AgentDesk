@@ -150,7 +150,7 @@ class GeminiProvider(BaseLLMProvider):
         try:
             from google.genai import types
 
-            response = self._client.models.generate_content(
+            response = await self._client.aio.models.generate_content(
                 model=self._settings.gemini_model,
                 contents=user_prompt,
                 config=types.GenerateContentConfig(
@@ -174,7 +174,7 @@ class GeminiProvider(BaseLLMProvider):
         try:
             from google.genai import types
 
-            response = self._client.models.generate_content(
+            response = await self._client.aio.models.generate_content(
                 model=self._settings.gemini_model,
                 contents=user_prompt,
                 config=types.GenerateContentConfig(
@@ -194,7 +194,7 @@ class GeminiProvider(BaseLLMProvider):
         if self._client is None:
             return deterministic_embedding(text)
         try:
-            response = self._client.models.embed_content(
+            response = await self._client.aio.models.embed_content(
                 model=self._settings.gemini_embedding_model,
                 contents=text,
             )

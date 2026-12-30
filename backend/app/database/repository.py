@@ -129,6 +129,17 @@ class DatabaseRepository:
             if count == 0 and docs:
                 await col.insert_many(copy.deepcopy(docs))
 
+        # Ensure key indexes exist for fast production queries & uniqueness
+        try:
+            await self._db["users"].create_index("email", unique=True)
+            await self._db["users"].create_index("id", unique=True)
+            await self._db["sessions"].create_index("session_id", unique=True)
+            await self._db["conversations"].create_index("owner_user_id")
+            await self._db["tickets"].create_index("owner_user_id")
+            await self._db["tickets"].create_index("ticket_id", unique=True)
+        except Exception as exc:
+            logger.debug("MongoDB index creation note: %s", exc)
+
     @staticmethod
     def _clean_doc(doc: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
         if doc is None:
